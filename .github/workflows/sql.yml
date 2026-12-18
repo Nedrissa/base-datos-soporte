@@ -1,0 +1,46 @@
+name: Comprobar base de datos
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: ['mysql:8.4', 'mariadb:10.11']
+    services:
+      database:
+        image: ${{ matrix.database }}
+        env:
+          MYSQL_ROOT_PASSWORD: demo-ci-only
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3307:3306
+    env:
+      MYSQL_PWD: demo-ci-only
+    steps:
+      - uses: actions/checkout@v6
+      - name: Preparar cliente
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y default-mysql-client
+      - name: Esperar al servidor
+        run: |
+          for attempt in $(seq 1 30); do
+            if mysql --host=127.0.0.1 --port=3307 --user=root -e 'SELECT 1'; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Esquema, datos, consultas y restricciones
+        run: |
+          set -e
+          for file in sql/01_esquema.sql sql/02_datos_demo.sql sql/03_consultas.sql tests/verificar.sql; do
+            mysql --default-character-set=utf8mb4 --host=127.0.0.1 --port=3307 --user=root < "$file"
+          done
+      - name: Resolver dos veces sin duplicar el cierre
+        run: |
+          set -e
+          mysql --host=127.0.0.1 --port=3307 --user=root < sql/04_resolver_incidencia.sql
+          mysql --host=127.0.0.1 --port=3307 --user=root < sql/04_resolver_incidencia.sql
+          mysql --host=127.0.0.1 --port=3307 --user=root < tests/verificar_resolucion.sql
