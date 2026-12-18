@@ -22,11 +22,39 @@ erDiagram
   categorias ||--o{ incidencias : clasifica
   incidencias ||--|{ historial : registra
   agentes o|--o{ historial : escribe
-  clientes { int id PK string nombre string email UK }
-  agentes { int id PK string nombre string email UK }
-  categorias { int id PK string nombre UK }
-  incidencias { int id PK int cliente_id FK int categoria_id FK int agente_id FK string estado string prioridad datetime creada_en datetime actualizada_en datetime resuelta_en }
-  historial { int id PK int incidencia_id FK int agente_id FK string tipo string detalle datetime creada_en }
+  clientes {
+    int id PK
+    string nombre
+    string email UK
+  }
+  agentes {
+    int id PK
+    string nombre
+    string email UK
+  }
+  categorias {
+    int id PK
+    string nombre UK
+  }
+  incidencias {
+    int id PK
+    int cliente_id FK
+    int categoria_id FK
+    int agente_id FK
+    string estado
+    string prioridad
+    datetime creada_en
+    datetime actualizada_en
+    datetime resuelta_en
+  }
+  historial {
+    int id PK
+    int incidencia_id FK
+    int agente_id FK
+    string tipo
+    string detalle
+    datetime creada_en
+  }
 ```
 
 La relación con el historial representa la regla del caso de uso: cada alta se acompaña de una entrada de creación. Las claves foráneas garantizan que un evento apunta a una incidencia existente; la aplicación o las transacciones deben registrar los eventos. No hay un trigger que cree automáticamente el historial al insertar una incidencia.
